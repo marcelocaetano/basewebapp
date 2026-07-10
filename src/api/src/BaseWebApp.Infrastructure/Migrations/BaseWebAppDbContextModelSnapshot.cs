@@ -53,6 +53,47 @@ namespace BaseWebApp.Infrastructure.Migrations
                     b.ToTable("People");
                 });
 
+            modelBuilder.Entity("BaseWebApp.Domain.Entities.PlatformAdmin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("longtext");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("RevokedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId")
+                        .IsUnique();
+
+                    b.ToTable("PlatformAdmins", (string)null);
+                });
+
             modelBuilder.Entity("BaseWebApp.Domain.Entities.Project", b =>
                 {
                     b.Property<Guid>("Id")
@@ -259,6 +300,17 @@ namespace BaseWebApp.Infrastructure.Migrations
                     b.ToTable("UserAccounts");
                 });
 
+            modelBuilder.Entity("BaseWebApp.Domain.Entities.PlatformAdmin", b =>
+                {
+                    b.HasOne("BaseWebApp.Domain.Entities.Person", "Person")
+                        .WithOne("PlatformAdmin")
+                        .HasForeignKey("BaseWebApp.Domain.Entities.PlatformAdmin", "PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Person");
+                });
+
             modelBuilder.Entity("BaseWebApp.Domain.Entities.Project", b =>
                 {
                     b.HasOne("BaseWebApp.Domain.Entities.Tenant", "Tenant")
@@ -314,6 +366,8 @@ namespace BaseWebApp.Infrastructure.Migrations
             modelBuilder.Entity("BaseWebApp.Domain.Entities.Person", b =>
                 {
                     b.Navigation("Memberships");
+
+                    b.Navigation("PlatformAdmin");
 
                     b.Navigation("UserAccount");
                 });

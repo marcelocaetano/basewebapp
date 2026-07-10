@@ -133,6 +133,46 @@ using (var scope = app.Services.CreateScope())
         db.People.Add(person);
         db.UserAccounts.Add(user);
         db.TenantMemberships.Add(membership);
+
+        var adminPersonId = Guid.NewGuid();
+        var adminUserId = Guid.NewGuid();
+
+        var adminPerson = new Person
+        {
+            Id = adminPersonId,
+            FirstName = "Platform",
+            LastName = "Administrator",
+            Email = "admin@basewebapp.com",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var adminUser = new UserAccount
+        {
+            Id = adminUserId,
+            PersonId = adminPersonId,
+            Username = "adminuser",
+            Email = "admin@basewebapp.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("AdminPassword123"),
+            Status = UserAccountStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        var platformAdmin = new PlatformAdmin
+        {
+            Id = Guid.NewGuid(),
+            PersonId = adminPersonId,
+            Status = PlatformAdminStatus.Active,
+            CreatedBy = "System",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
+        db.People.Add(adminPerson);
+        db.UserAccounts.Add(adminUser);
+        db.PlatformAdmins.Add(platformAdmin);
+
         db.SaveChanges();
     }
 }
