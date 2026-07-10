@@ -1,6 +1,6 @@
 const API_URL = typeof window !== 'undefined'
-  ? `http://${window.location.hostname}:5226/api/v1`
-  : "http://localhost:5226/api/v1";
+  ? `http://${window.location.hostname}:5000/api/v1`
+  : "http://localhost:5000/api/v1";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
