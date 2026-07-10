@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using BaseWebApp.Api.Middleware;
 using BaseWebApp.Domain.Entities;
 using BaseWebApp.Domain.Interfaces;
+using BaseWebApp.Domain.Enums;
 using BaseWebApp.Infrastructure.Data;
 using BaseWebApp.Infrastructure.Services;
 using Xunit;
@@ -262,9 +263,374 @@ public class AuthTests
         return new BaseWebAppDbContext(options, fakeTenantContext);
     }
 
+    private (BaseWebAppDbContext db, FakeTenantContext tenantContext) CreateDbContextWithTenantContext()
+    {
+        var options = new DbContextOptionsBuilder<BaseWebAppDbContext>()
+            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
+            .Options;
+        var tenantContext = new FakeTenantContext();
+        var db = new BaseWebAppDbContext(options, tenantContext);
+        return (db, tenantContext);
+    }
+
     private class FakeTenantContext : ITenantContext
     {
-        public Guid? TenantId { get; private set; }
+        public Guid? TenantId { get; set; }
         public void SetTenantId(Guid tenantId) => TenantId = tenantId;
+    }
+
+    [Fact]
+    public async Task PublicLookup_ShouldReturnOk_WhenTenantExistsAndIsActive()
+    {
+        // Arrange
+        var db = CreateDbContext();
+        var tenant = new Tenant
+        {
+            Id = Guid.NewGuid(),
+            Name = "Active Tenant",
+            Identification = "active-tenant",
+            Status = TenantStatus.Active
+        };
+        db.Tenants.Add(tenant);
+        await db.SaveChangesAsync();
+
+        var controller = new BaseWebApp.Api.Controllers.Global.TenantsController(db);
+
+        // Act
+        var result = await controller.PublicLookup("active-tenant");
+
+        // Assert
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var type = okResult.Value!.GetType();
+        var idProp = type.GetProperty("id")?.GetValue(okResult.Value);
+        var nameProp = type.GetProperty("name")?.GetValue(okResult.Value);
+        var identProp = type.GetProperty("identification")?.GetValue(okResult.Value);
+
+        Assert.Equal(tenant.Id, idProp);
+        Assert.Equal(tenant.Name, nameProp);
+        Assert.Equal(tenant.Identification, identProp);
+    }
+
+    [Fact]
+    public async Task PublicLookup_ShouldReturnNotFound_WhenTenantDoesNotExistOrIsInactive()
+    {
+        // Arrange
+        var db = CreateDbContext();
+        var inactiveTenant = new Tenant
+        {
+            Id = Guid.NewGuid(),
+            Name = "Inactive Tenant",
+            Identification = "inactive-tenant",
+            Status = TenantStatus.Suspended
+        };
+        db.Tenants.Add(inactiveTenant);
+        await db.SaveChangesAsync();
+
+        var controller = new BaseWebApp.Api.Controllers.Global.TenantsController(db);
+
+        // Act & Assert (Not found)
+        var result1 = await controller.PublicLookup("inactive-tenant");
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result1);
+
+        var result2 = await controller.PublicLookup("nonexistent-tenant");
+        Assert.IsType<Microsoft.AspNetCore.Mvc.NotFoundObjectResult>(result2);
+    }
+
+    [Fact]
+    public async Task Login_ShouldReturnOk_WhenCredentialsAreValidAndMembershipMatches()
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var tenant = new Tenant
+        {
+            Id = tenantId,
+            Name = "Test Tenant",
+            Identification = "test-tenant",
+            Status = TenantStatus.Active
+        };
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active
+        };
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Member,
+            Status = TenantMembershipStatus.Active
+        };
+
+        db.Tenants.Add(tenant);
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membership);
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        tenantContext.TenantId = tenantId;
+
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+        var request = new BaseWebApp.Api.Controllers.Auth.LoginRequest("jane@example.com", "Password123");
+
+        // Act
+        var result = await controller.Login(request);
+
+        // Assert
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var type = okResult.Value!.GetType();
+        var token = type.GetProperty("token")?.GetValue(okResult.Value) as string;
+        var refreshToken = type.GetProperty("refreshToken")?.GetValue(okResult.Value) as string;
+        var resolvedTenantId = type.GetProperty("tenantId")?.GetValue(okResult.Value);
+
+        Assert.NotNull(token);
+        Assert.NotNull(refreshToken);
+        Assert.Equal(tenantId, resolvedTenantId);
+
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var expectedHash = Convert.ToHexString(sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(refreshToken))).ToLowerInvariant();
+        
+        var updatedUser = await db.UserAccounts.IgnoreQueryFilters().FirstAsync(u => u.Id == userId);
+        Assert.Equal(expectedHash, updatedUser.RefreshTokenHash);
+    }
+
+    [Fact]
+    public async Task Login_ShouldReturnUnauthorized_WhenCredentialsAreInvalid()
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active
+        };
+
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+
+        // Act & Assert (Wrong password)
+        var request1 = new BaseWebApp.Api.Controllers.Auth.LoginRequest("jane@example.com", "WrongPassword");
+        var result1 = await controller.Login(request1);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.UnauthorizedObjectResult>(result1);
+
+        // Act & Assert (Wrong email)
+        var request2 = new BaseWebApp.Api.Controllers.Auth.LoginRequest("wrong@example.com", "Password123");
+        var result2 = await controller.Login(request2);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.UnauthorizedObjectResult>(result2);
+    }
+
+    [Fact]
+    public async Task Login_ShouldEnforceTenantBoundaries()
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var tenantA = Guid.NewGuid();
+        var tenantB = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active
+        };
+        var membershipA = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantA,
+            Role = TenantMembershipRole.Member,
+            Status = TenantMembershipStatus.Active
+        };
+
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membershipA);
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+
+        // Case 1: _tenantContext.TenantId is tenantB (mismatched) -> Should return 403 Forbidden
+        tenantContext.TenantId = tenantB;
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+        var request = new BaseWebApp.Api.Controllers.Auth.LoginRequest("jane@example.com", "Password123");
+        var result1 = await controller.Login(request);
+        var objectResult = Assert.IsType<Microsoft.AspNetCore.Mvc.ObjectResult>(result1);
+        Assert.Equal(403, objectResult.StatusCode);
+
+        // Case 2: _tenantContext.TenantId is null (localhost) -> Should fall back to tenantA and succeed (200 OK)
+        tenantContext.TenantId = null;
+        var result2 = await controller.Login(request);
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result2);
+        var type = okResult.Value!.GetType();
+        var resolvedTenantId = type.GetProperty("tenantId")?.GetValue(okResult.Value);
+        Assert.Equal(tenantA, resolvedTenantId);
+    }
+
+    [Fact]
+    public async Task Refresh_ShouldReturnNewTokens_WhenRefreshTokenIsValid()
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+
+        var rawRefreshToken = "old-raw-refresh-token-value";
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var hashedRefreshToken = Convert.ToHexString(sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(rawRefreshToken))).ToLowerInvariant();
+
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active,
+            RefreshTokenHash = hashedRefreshToken,
+            RefreshTokenExpiresAt = DateTime.UtcNow.AddHours(2)
+        };
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Member,
+            Status = TenantMembershipStatus.Active
+        };
+
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membership);
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        tenantContext.TenantId = tenantId;
+
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+        var request = new BaseWebApp.Api.Controllers.Auth.RefreshRequest(rawRefreshToken);
+
+        // Act
+        var result = await controller.Refresh(request);
+
+        // Assert
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var type = okResult.Value!.GetType();
+        var newToken = type.GetProperty("token")?.GetValue(okResult.Value) as string;
+        var newRefreshToken = type.GetProperty("refreshToken")?.GetValue(okResult.Value) as string;
+        var resolvedTenantId = type.GetProperty("tenantId")?.GetValue(okResult.Value);
+
+        Assert.NotNull(newToken);
+        Assert.NotNull(newRefreshToken);
+        Assert.NotEqual(rawRefreshToken, newRefreshToken);
+        Assert.Equal(tenantId, resolvedTenantId);
+
+        var newHashedToken = Convert.ToHexString(sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(newRefreshToken))).ToLowerInvariant();
+        var updatedUser = await db.UserAccounts.IgnoreQueryFilters().FirstAsync(u => u.Id == userId);
+        Assert.Equal(newHashedToken, updatedUser.RefreshTokenHash);
+    }
+
+    [Fact]
+    public async Task Refresh_ShouldReturnUnauthorized_WhenTokenIsExpiredOrInvalid()
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+
+        var rawRefreshToken = "old-raw-refresh-token-value";
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var hashedRefreshToken = Convert.ToHexString(sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(rawRefreshToken))).ToLowerInvariant();
+
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active,
+            RefreshTokenHash = hashedRefreshToken,
+            RefreshTokenExpiresAt = DateTime.UtcNow.AddHours(-1) // Expired!
+        };
+
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+
+        // Case 1: Call with expired token -> Should return Unauthorized
+        var requestExpired = new BaseWebApp.Api.Controllers.Auth.RefreshRequest(rawRefreshToken);
+        var result1 = await controller.Refresh(requestExpired);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.UnauthorizedObjectResult>(result1);
+
+        // Case 2: Call with non-existent/invalid token -> Should return Unauthorized
+        var requestInvalid = new BaseWebApp.Api.Controllers.Auth.RefreshRequest("some-random-unknown-token");
+        var result2 = await controller.Refresh(requestInvalid);
+        Assert.IsType<Microsoft.AspNetCore.Mvc.UnauthorizedObjectResult>(result2);
     }
 }
