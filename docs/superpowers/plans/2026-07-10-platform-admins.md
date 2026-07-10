@@ -31,7 +31,7 @@
 - Consumes: None
 - Produces: `PlatformAdmin` DbSet, schema config, navigation properties.
 
-- [ ] **Step 1: Create PlatformAdminStatus enum**
+- [x] **Step 1: Create PlatformAdminStatus enum**
   Create `src/api/src/BaseWebApp.Domain/Enums/PlatformAdminStatus.cs`:
   ```csharp
   namespace BaseWebApp.Domain.Enums;
@@ -43,7 +43,7 @@
   }
   ```
 
-- [ ] **Step 2: Create PlatformAdmin entity**
+- [x] **Step 2: Create PlatformAdmin entity**
   Create `src/api/src/BaseWebApp.Domain/Entities/PlatformAdmin.cs`:
   ```csharp
   using System;
@@ -69,13 +69,13 @@
   }
   ```
 
-- [ ] **Step 3: Update Person entity**
+- [x] **Step 3: Update Person entity**
   Modify `src/api/src/BaseWebApp.Domain/Entities/Person.cs` to add the navigation property:
   ```csharp
   public PlatformAdmin? PlatformAdmin { get; set; }
   ```
 
-- [ ] **Step 4: Update BaseWebAppDbContext mapping**
+- [x] **Step 4: Update BaseWebAppDbContext mapping**
   Modify `src/api/src/BaseWebApp.Infrastructure/Data/BaseWebAppDbContext.cs` to declare the DbSet and configure the one-to-one relationship inside `OnModelCreating`:
   ```csharp
   // Under public DbSet<Project> Projects ...
@@ -96,7 +96,7 @@
   });
   ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   ```bash
   git add src/api/src/BaseWebApp.Domain/ src/api/src/BaseWebApp.Infrastructure/Data/BaseWebAppDbContext.cs
   git commit -m "feat(api): add PlatformAdmin entity and database mapping"
@@ -114,14 +114,14 @@
 - Consumes: `PlatformAdmin` Entity
 - Produces: Updated database tables, seeded Platform Admin user (`admin@basewebapp.com`).
 
-- [ ] **Step 1: Add migration**
+- [x] **Step 1: Add migration**
   Run from `src/api`:
   ```bash
   dotnet ef migrations add AddPlatformAdmins --project src/BaseWebApp.Infrastructure/ --startup-project src/BaseWebApp.Api/
   ```
   Expected: Successful migration creation.
 
-- [ ] **Step 2: Update Database Seeding**
+- [x] **Step 2: Update Database Seeding**
   Modify `src/api/src/BaseWebApp.Api/Program.cs` to seed a separate Platform Admin user `admin@basewebapp.com` (password `AdminPassword123`):
   ```csharp
   // Inside the if (!db.Tenants.Any()) block, add seeding for Platform Admin user:
@@ -165,14 +165,14 @@
   db.PlatformAdmins.Add(platformAdmin);
   ```
 
-- [ ] **Step 3: Run Database Update**
+- [x] **Step 3: Run Database Update**
   Apply the migrations to local MySQL:
   ```bash
   dotnet ef database update --project src/BaseWebApp.Infrastructure/ --startup-project src/BaseWebApp.Api/
   ```
   Expected: Command executes and updates database.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   ```bash
   git add src/api/src/BaseWebApp.Infrastructure/Migrations/ src/api/src/BaseWebApp.Api/Program.cs
   git commit -m "feat(api): add AddPlatformAdmins migration and seed platform admin user"
@@ -189,7 +189,7 @@
 - Consumes: `PlatformAdmin` navigation relation
 - Produces: JWT access tokens with `"isPlatformAdmin"` claim true/false based on database state.
 
-- [ ] **Step 1: Update AuthController login query and GenerateAccessToken call**
+- [x] **Step 1: Update AuthController login query and GenerateAccessToken call**
   Modify `src/api/src/BaseWebApp.Api/Controllers/Auth/AuthController.cs`:
   Eager-load `PlatformAdmin` in `Login`:
   ```csharp
@@ -208,7 +208,7 @@
   var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), isPlatformAdmin);
   ```
 
-- [ ] **Step 2: Update AuthController refresh query and GenerateAccessToken call**
+- [x] **Step 2: Update AuthController refresh query and GenerateAccessToken call**
   Add eager-loading and claim resolution to `Refresh` method in `AuthController.cs`:
   ```csharp
   // Replace refresh user query:
@@ -226,14 +226,14 @@
   var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), isPlatformAdmin);
   ```
 
-- [ ] **Step 3: Verify Unit Tests**
+- [x] **Step 3: Verify Unit Tests**
   Run:
   ```bash
   dotnet test
   ```
   Expected: Build succeeds and all 23 tests pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   ```bash
   git add src/api/src/BaseWebApp.Api/Controllers/Auth/AuthController.cs
   git commit -m "fix(api): populate isPlatformAdmin JWT token claim dynamically from DB"
@@ -252,10 +252,10 @@
 - Consumes: Database contexts
 - Produces: API REST endpoints under `api/v1/platform-admins`, `api/v1/users`, `api/v1/tenants`.
 
-- [ ] **Step 1: Implement PlatformAdminsController**
+- [x] **Step 1: Implement PlatformAdminsController**
   Create `src/api/src/BaseWebApp.Api/Controllers/Global/PlatformAdminsController.cs` with routes matching the design spec. Implement actions `GetAll`, `Grant`, `Revoke`, `GetMemberships`, `AddMembership`, `RemoveMembership`.
   
-- [ ] **Step 2: Implement UsersController**
+- [x] **Step 2: Implement UsersController**
   Create `src/api/src/BaseWebApp.Api/Controllers/Global/UsersController.cs`:
   ```csharp
   using Microsoft.AspNetCore.Authorization;
@@ -299,7 +299,7 @@
   }
   ```
 
-- [ ] **Step 3: Update TenantsController**
+- [x] **Step 3: Update TenantsController**
   Modify `src/api/src/BaseWebApp.Api/Controllers/Global/TenantsController.cs` to add the `GetAll` list endpoint:
   ```csharp
   [HttpGet]
@@ -319,7 +319,7 @@
   }
   ```
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   ```bash
   git add src/api/src/BaseWebApp.Api/Controllers/Global/
   git commit -m "feat(api): implement platform admins, users, and tenants list controllers"
@@ -338,16 +338,16 @@
 - Consumes: Lucide Icons, React Tailwind styles
 - Produces: Shadcn UI elements (`Button`, `Badge`, `Card`, `Table`, `AlertDialog`, `Select`, `Input`, `Label`, `Textarea`, `Tabs`, `Separator`).
 
-- [ ] **Step 1: Install frontend npm dependencies**
+- [x] **Step 1: Install frontend npm dependencies**
   Run from `src/web`:
   ```bash
   npm i @radix-ui/react-dialog @radix-ui/react-select @radix-ui/react-slot @radix-ui/react-label @radix-ui/react-tabs @radix-ui/react-separator sonner date-fns
   ```
 
-- [ ] **Step 2: Create utils.ts**
+- [x] **Step 2: Create utils.ts**
   Create `src/web/lib/utils.ts` containing the `cn` function helper.
 
-- [ ] **Step 3: Copy UI components from BuilderDash**
+- [x] **Step 3: Copy UI components from BuilderDash**
   Copy these UI components from `/Users/marcelo/Repos/builderdash/src/nextjs/components/ui/` to `src/web/components/ui/`:
   - `alert-dialog.tsx`
   - `badge.tsx`
@@ -364,7 +364,7 @@
   
   Ensure all imports to `@/lib/utils` are resolved correctly.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   ```bash
   git add src/web/lib/utils.ts src/web/components/ui/
   git commit -m "feat(web): setup radix ui packages and copy shadcn UI components"
@@ -385,10 +385,10 @@
 - Consumes: JWT parsing
 - Produces: State management for authentication, platform admins, tenants lookup, and unregistered users.
 
-- [ ] **Step 1: Update api-client.ts**
+- [x] **Step 1: Update api-client.ts**
   Modify `src/web/lib/api-client.ts` to add typed methods for `platformAdminsApi` (`getAll`, `getMemberships`, `addMembership`, `removeMembership`, `grant`, `revoke`), `usersApi` (`getAll`), and `tenantsApi` (`getAll`).
 
-- [ ] **Step 2: Create Auth Store**
+- [x] **Step 2: Create Auth Store**
   Create `src/web/store/auth-store.ts` to parse access token claims, check if `isPlatformAdmin` is true, and manage simple login/logout operations:
   ```typescript
   import { create } from 'zustand';
@@ -446,13 +446,13 @@
   }));
   ```
 
-- [ ] **Step 3: Create Platform Admins Store**
+- [x] **Step 3: Create Platform Admins Store**
   Create `src/web/store/platform-admins-store.ts` using Zustand to wrap API calls to `platformAdminsApi`.
 
-- [ ] **Step 4: Create Tenants & User Accounts Stores**
+- [x] **Step 4: Create Tenants & User Accounts Stores**
   Create `src/web/store/tenants-store.ts` and `src/web/store/user-accounts-store.ts` using Zustand to wrap API calls for loading active tenants and users from the database.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
   ```bash
   git add src/web/store/
   git commit -m "feat(web): implement auth, platform admins, tenants, and users Zustand stores"
@@ -471,16 +471,16 @@
 - Consumes: UI components, stores
 - Produces: View screens for platform admins list, details page, and promote-new-admin wizard.
 
-- [ ] **Step 1: Create Admins List Page**
+- [x] **Step 1: Create Admins List Page**
   Create `src/web/app/platform/admins/page.tsx` displaying the table of platform admins, matching the premium BuilderDash UI design but utilizing the custom stores. Include Route Protection logic checking `isPlatformAdmin`.
 
-- [ ] **Step 2: Create Admin Details Page**
+- [x] **Step 2: Create Admin Details Page**
   Create `src/web/app/platform/admins/[id]/page.tsx` displaying the administrator's details, memberships, and a dialog to associate them with new tenants. Protect route.
 
-- [ ] **Step 3: Create Promote/Create Admin Page**
+- [x] **Step 3: Create Promote/Create Admin Page**
   Create `src/web/app/platform/admins/new/page.tsx` with tabs to invite/create a new user or select from the database search result list. Protect route.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
   ```bash
   git add src/web/app/platform/admins/
   git commit -m "feat(web): add Platform Admins page, details, and creation wizard views"
@@ -497,13 +497,13 @@
 - Consumes: `useAuthStore`
 - Produces: Top header navigation bar showing tenant name, Platform Admin portal access link, and Sign Out action.
 
-- [ ] **Step 1: Update Projects Page Layout**
+- [x] **Step 1: Update Projects Page Layout**
   Modify `src/web/app/projects/page.tsx` to initialize `useAuthStore` on mount. Add a top-header panel inside the page container:
   - Display Active Tenant name (from context provider).
   - Display "Platform Admin Portal" link if `isPlatformAdmin` is true (routes to `/platform/admins`).
   - Display "Sign Out" button calling `authStore.signOut()` and routing to `/login`.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   ```bash
   git add src/web/app/projects/page.tsx
   git commit -m "feat(web): integrate header navigation with platform admin link and signout inside projects dashboard"
@@ -520,15 +520,15 @@
 - Consumes: Full codebase
 - Produces: Clean web build and successful test assertions.
 
-- [ ] **Step 1: Verify the build**
+- [x] **Step 1: Verify the build**
   Run: `npm run build` inside `src/web/`
   Expected: Clean build without typescript or package resolution errors.
 
-- [ ] **Step 2: Run all backend tests**
+- [x] **Step 2: Run all backend tests**
   Run: `dotnet test` from `src/api`
   Expected: All tests pass.
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
   ```bash
   git add docs/superpowers/plans/2026-07-10-platform-admins.md
   git commit -m "docs: finalize task items verification checkoff"
