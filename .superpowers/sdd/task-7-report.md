@@ -49,9 +49,19 @@ Following the Task 7 review, the following fixes were implemented:
 3. **Unused Variables Cleanup**:
    - Integrated `currentUser` in `src/web/app/platform/admins/page.tsx` to compute the self-check, resolving the unused variable lint warning.
 
+## Re-Review Findings & Fixes
+
+Following the Task 7 re-review, we implemented the following fixes:
+1. **ID Mismatch Correction**:
+   - Removed the invalid `admin.personId === currentUser.id` check from the `isSelf` checks in `src/web/app/platform/admins/[id]/page.tsx` and `src/web/app/platform/admins/page.tsx`.
+   - Now, the check relies solely on the unique and reliable `admin.email === currentUser.email` comparison.
+2. **Dialog Modal for Tenant Association**:
+   - Converted the inline collapsible form for tenant membership addition in `src/web/app/platform/admins/[id]/page.tsx` into a Radix-based Dialog modal component.
+   - Clicking "Add to Tenant" now pops up a sleek modal window containing the tenant selection and role inputs, compliant with premium UI standards.
+
 ## Files Staged and Committed
 
-Staged and committed the following files in commit `5d86abf`:
+Staged and committed the following files:
 - `src/web/app/platform/admins/page.tsx`
 - `src/web/app/platform/admins/[id]/page.tsx`
 - `src/web/app/platform/admins/new/page.tsx`

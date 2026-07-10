@@ -33,6 +33,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
 import { usePlatformAdminsStore } from '@/store/platform-admins-store';
 import { useTenantsStore } from '@/store/tenants-store';
@@ -97,7 +105,7 @@ export default function PlatformAdminDetailPage() {
 
   const isSelf = useMemo(() => {
     if (!admin || !currentUser) return false;
-    return admin.personId === currentUser.id || admin.email === currentUser.email;
+    return admin.email === currentUser.email;
   }, [admin, currentUser]);
 
   const linkedTenantIds = useMemo(
@@ -291,10 +299,18 @@ export default function PlatformAdminDetailPage() {
                 </Button>
               </CardHeader>
               <CardContent className="p-6 space-y-4">
-                {addTenantOpen && (
-                  <div className="border border-zinc-800 rounded-xl p-4 space-y-4 bg-zinc-950/40">
-                    <h4 className="text-sm font-semibold text-zinc-200">Add Tenant Membership</h4>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                <Dialog open={addTenantOpen} onOpenChange={setAddTenantOpen}>
+                  <DialogContent className="bg-zinc-900 border border-zinc-800 text-zinc-100 sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle className="text-zinc-100 flex items-center gap-2">
+                        <Building2 className="h-5 w-5 text-violet-400" />
+                        Add Tenant Membership
+                      </DialogTitle>
+                      <DialogDescription className="text-zinc-400 text-xs">
+                        Associate this administrator with a new tenant.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-4 py-2">
                       <div className="space-y-2">
                         <Label className="text-zinc-400 text-xs">Tenant</Label>
                         <Select value={selectedTenantId} onValueChange={setSelectedTenantId}>
@@ -328,26 +344,24 @@ export default function PlatformAdminDetailPage() {
                         </Select>
                       </div>
                     </div>
-                    <div className="flex justify-end gap-2 pt-2">
+                    <DialogFooter className="sm:justify-end gap-2 pt-2">
                       <Button
                         variant="outline"
-                        size="sm"
                         onClick={() => setAddTenantOpen(false)}
                         className="bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
                       >
                         Cancel
                       </Button>
                       <Button
-                        size="sm"
                         disabled={!selectedTenantId || actionSubmitting}
                         onClick={handleAddMembership}
                         className="bg-violet-600 text-white hover:bg-violet-500 font-semibold"
                       >
                         {actionSubmitting ? 'Adding...' : 'Add Membership'}
                       </Button>
-                    </div>
-                  </div>
-                )}
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
 
                 {memberships.length === 0 ? (
                   <p className="py-8 text-center text-sm text-zinc-400">

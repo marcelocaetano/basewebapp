@@ -137,7 +137,7 @@ export default function PlatformAdminsPage() {
                   <TableBody>
                     {admins.map((admin) => {
                       const displayName = [admin.firstName, admin.lastName].filter(Boolean).join(' ') || 'Unknown';
-                      const isSelf = currentUser && (admin.personId === currentUser.id || admin.email === currentUser.email);
+                      const isSelf = currentUser && admin.email === currentUser.email;
                       return (
                         <TableRow key={admin.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-800/30">
                           <TableCell className="font-medium text-zinc-200 py-4">{displayName}</TableCell>
