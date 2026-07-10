@@ -20,7 +20,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, { ...options, headers });
   if (!response.ok) {
     const errText = await response.text();
-    throw new ApiError(response.status, errText || response.statusText);
+    let parsedMessage = errText;
+    try {
+      const json = JSON.parse(errText);
+      if (json && typeof json === 'object' && json.message) {
+        parsedMessage = json.message;
+      }
+    } catch {}
+    throw new ApiError(response.status, parsedMessage || response.statusText);
   }
   if (response.status === 204) return null as any;
   return response.json();

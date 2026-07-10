@@ -45,13 +45,13 @@ public class AuthController : ControllerBase
         TenantMembership? membership = null;
         if (_tenantContext.TenantId.HasValue)
         {
-            membership = user.Person.Memberships.FirstOrDefault(m => 
+            membership = user.Person?.Memberships?.FirstOrDefault(m => 
                 m.TenantId == _tenantContext.TenantId.Value && 
                 m.Status == TenantMembershipStatus.Active);
         }
         else
         {
-            membership = user.Person.Memberships.FirstOrDefault(m => 
+            membership = user.Person?.Memberships?.FirstOrDefault(m => 
                 m.Status == TenantMembershipStatus.Active);
         }
 
@@ -94,13 +94,13 @@ public class AuthController : ControllerBase
         TenantMembership? membership = null;
         if (_tenantContext.TenantId.HasValue)
         {
-            membership = user.Person.Memberships.FirstOrDefault(m => 
+            membership = user.Person?.Memberships?.FirstOrDefault(m => 
                 m.TenantId == _tenantContext.TenantId.Value && 
                 m.Status == TenantMembershipStatus.Active);
         }
         else
         {
-            membership = user.Person.Memberships.FirstOrDefault(m => 
+            membership = user.Person?.Memberships?.FirstOrDefault(m => 
                 m.Status == TenantMembershipStatus.Active);
         }
 

@@ -203,8 +203,9 @@ export default function PlatformAdminDetailPage() {
     switch (role?.toLowerCase()) {
       case 'admin':
         return 'default';
-      case 'manager':
+      case 'member':
         return 'secondary';
+      case 'external':
       default:
         return 'outline';
     }
@@ -340,7 +341,6 @@ export default function PlatformAdminDetailPage() {
                           </SelectTrigger>
                           <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
                             <SelectItem value="admin" className="focus:bg-zinc-800 focus:text-zinc-100">Admin</SelectItem>
-                            <SelectItem value="manager" className="focus:bg-zinc-800 focus:text-zinc-100">Manager</SelectItem>
                             <SelectItem value="member" className="focus:bg-zinc-800 focus:text-zinc-100">Member</SelectItem>
                             <SelectItem value="external" className="focus:bg-zinc-800 focus:text-zinc-100">External</SelectItem>
                           </SelectContent>
