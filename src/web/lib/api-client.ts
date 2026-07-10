@@ -23,8 +23,14 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     let parsedMessage = errText;
     try {
       const json = JSON.parse(errText);
-      if (json && typeof json === 'object' && json.message) {
-        parsedMessage = json.message;
+      if (json && typeof json === 'object') {
+        if (json.message) {
+          parsedMessage = json.message;
+        } else if (json.errors && typeof json.errors === 'object') {
+          parsedMessage = Object.values(json.errors).flat().join(', ');
+        } else if (json.title) {
+          parsedMessage = json.title;
+        }
       }
     } catch {}
     throw new ApiError(response.status, parsedMessage || response.statusText);
