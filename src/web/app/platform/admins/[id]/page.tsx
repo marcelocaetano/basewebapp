@@ -48,6 +48,7 @@ export default function PlatformAdminDetailPage() {
 
   const initializeAuth = useAuthStore((state) => state.initialize);
   const isPlatformAdmin = useAuthStore((state) => state.isPlatformAdmin);
+  const currentUser = useAuthStore((state) => state.currentUser);
   const [authChecked, setAuthChecked] = useState(false);
 
   const admins = usePlatformAdminsStore((state) => state.admins);
@@ -93,6 +94,11 @@ export default function PlatformAdminDetailPage() {
     if (!admin) return 'Unknown';
     return [admin.firstName, admin.lastName].filter(Boolean).join(' ') || 'Unknown';
   }, [admin]);
+
+  const isSelf = useMemo(() => {
+    if (!admin || !currentUser) return false;
+    return admin.personId === currentUser.id || admin.email === currentUser.email;
+  }, [admin, currentUser]);
 
   const linkedTenantIds = useMemo(
     () => new Set(memberships.map((m) => m.tenantId)),
@@ -199,7 +205,7 @@ export default function PlatformAdminDetailPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-zinc-800/60">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="icon" asChild className="hover:bg-zinc-850 hover:text-zinc-200 text-zinc-400 transition-colors">
+            <Button variant="ghost" size="icon" asChild className="hover:bg-zinc-800 hover:text-zinc-200 text-zinc-400 transition-colors">
               <Link href="/platform/admins">
                 <ArrowLeft className="h-4 w-4" />
               </Link>
@@ -220,7 +226,12 @@ export default function PlatformAdminDetailPage() {
             {admin.status === 'active' && (
               <AlertDialog>
                 <AlertDialogTrigger asChild>
-                  <Button variant="destructive" className="bg-red-600 hover:bg-red-500 text-white font-semibold shadow-[0_0_15px_rgba(220,38,38,0.2)] hover:shadow-[0_0_20px_rgba(220,38,38,0.4)] transition-all duration-300">
+                  <Button
+                    variant="destructive"
+                    disabled={isSelf}
+                    title={isSelf ? "You cannot revoke your own admin status" : undefined}
+                    className="bg-red-600 hover:bg-red-500 text-white font-semibold shadow-[0_0_15px_rgba(220,38,38,0.2)] hover:shadow-[0_0_20px_rgba(220,38,38,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
                     <ShieldOff className="mr-2 h-4 w-4" />
                     Revoke Access
                   </Button>
@@ -237,7 +248,7 @@ export default function PlatformAdminDetailPage() {
                     <AlertDialogCancel className="bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200">Cancel</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={handleRevoke}
-                      disabled={actionSubmitting}
+                      disabled={actionSubmitting || isSelf}
                       className="bg-red-600 text-white hover:bg-red-500"
                     >
                       {actionSubmitting ? 'Revoking...' : 'Revoke Access'}
@@ -292,7 +303,7 @@ export default function PlatformAdminDetailPage() {
                           </SelectTrigger>
                           <SelectContent className="bg-zinc-900 border-zinc-800 text-zinc-200">
                             {availableTenants.map((t) => (
-                              <SelectItem key={t.id} value={t.id} className="focus:bg-zinc-800 focus:text-zinc-100 hover:bg-zinc-850">
+                              <SelectItem key={t.id} value={t.id} className="focus:bg-zinc-800 focus:text-zinc-100 hover:bg-zinc-800">
                                 {t.name}
                               </SelectItem>
                             ))}
@@ -322,7 +333,7 @@ export default function PlatformAdminDetailPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => setAddTenantOpen(false)}
-                        className="bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-850 hover:text-zinc-200"
+                        className="bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
                       >
                         Cancel
                       </Button>
@@ -357,7 +368,7 @@ export default function PlatformAdminDetailPage() {
                       <TableBody>
                         {memberships.map((membership) => {
                           return (
-                            <TableRow key={membership.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-850/30">
+                            <TableRow key={membership.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-800/30">
                               <TableCell className="font-semibold px-6 py-4 text-zinc-200">
                                 {membership.tenantName || 'Unknown Tenant'}
                               </TableCell>
@@ -448,27 +459,27 @@ export default function PlatformAdminDetailPage() {
                   <p className="text-zinc-500 text-xs">Person ID</p>
                   <p className="font-medium text-zinc-300 mt-1 break-all font-mono">{admin.personId}</p>
                 </div>
-                <Separator className="bg-zinc-850" />
+                <Separator className="bg-zinc-800" />
                 <div>
                   <p className="text-zinc-500 text-xs">Granted By</p>
                   <p className="font-semibold text-zinc-200 mt-1">{admin.createdBy}</p>
                 </div>
                 <div>
                   <p className="text-zinc-500 text-xs">Granted Date</p>
-                  <p className="font-medium text-zinc-355 mt-1">
+                  <p className="font-medium text-zinc-300 mt-1">
                     {admin.createdAt ? format(new Date(admin.createdAt), 'PPP') : '—'}
                   </p>
                 </div>
                 {admin.revokedAt && (
                   <>
-                    <Separator className="bg-zinc-850" />
+                    <Separator className="bg-zinc-800" />
                     <div>
                       <p className="text-zinc-500 text-xs">Revoked By</p>
                       <p className="font-semibold text-zinc-200 mt-1">{admin.revokedBy ?? '—'}</p>
                     </div>
                     <div>
                       <p className="text-zinc-500 text-xs">Revoked Date</p>
-                      <p className="font-medium text-zinc-355 mt-1">
+                      <p className="font-medium text-zinc-300 mt-1">
                         {format(new Date(admin.revokedAt), 'PPP')}
                       </p>
                     </div>

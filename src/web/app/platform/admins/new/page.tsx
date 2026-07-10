@@ -108,7 +108,7 @@ export default function NewPlatformAdminPage() {
     <div className="min-h-screen bg-zinc-950 text-zinc-50 p-8">
       <div className="mx-auto max-w-3xl space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" asChild className="hover:bg-zinc-850 hover:text-zinc-200 text-zinc-400 transition-colors">
+          <Button variant="ghost" size="icon" asChild className="hover:bg-zinc-800 hover:text-zinc-200 text-zinc-400 transition-colors">
             <Link href="/platform/admins">
               <ArrowLeft className="h-4 w-4" />
             </Link>
@@ -157,12 +157,12 @@ export default function NewPlatformAdminPage() {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                         placeholder="Search by email, username, or name..."
-                        className="pl-9 bg-zinc-950/60 border-zinc-800 text-zinc-150 focus-visible:ring-violet-500"
+                        className="pl-9 bg-zinc-950/60 border-zinc-800 text-zinc-200 focus-visible:ring-violet-500"
                       />
                     </div>
                   </div>
 
-                  <div className="border border-zinc-800/80 rounded-xl divide-y divide-zinc-850 max-h-64 overflow-y-auto bg-zinc-950/40">
+                  <div className="border border-zinc-800/80 rounded-xl divide-y divide-zinc-800 max-h-64 overflow-y-auto bg-zinc-950/40">
                     {isUsersLoading && users.length === 0 ? (
                       <p className="py-6 text-center text-sm text-zinc-500 animate-pulse">
                         Loading users list...
@@ -181,8 +181,8 @@ export default function NewPlatformAdminPage() {
                             key={u.id}
                             type="button"
                             onClick={() => setSelectedUserId(isSelected ? null : u.id)}
-                            className={`w-full flex items-center justify-between px-4 py-3 text-left hover:bg-zinc-850/40 transition-colors ${
-                              isSelected ? 'bg-zinc-850/70' : ''
+                            className={`w-full flex items-center justify-between px-4 py-3 text-left hover:bg-zinc-800/40 transition-colors ${
+                              isSelected ? 'bg-zinc-800/70' : ''
                             }`}
                           >
                             <div>
@@ -208,12 +208,12 @@ export default function NewPlatformAdminPage() {
                       onChange={(e) => setExistingNotes(e.target.value)}
                       placeholder="Reason for granting admin access (optional)"
                       rows={3}
-                      className="bg-zinc-950/60 border-zinc-800 text-zinc-150 focus-visible:ring-violet-500"
+                      className="bg-zinc-950/60 border-zinc-800 text-zinc-200 focus-visible:ring-violet-500"
                     />
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="outline" type="button" asChild className="bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-850 hover:text-zinc-200">
+                    <Button variant="outline" type="button" asChild className="bg-zinc-900 border-zinc-800 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200">
                       <Link href="/platform/admins">Cancel</Link>
                     </Button>
                     <Button

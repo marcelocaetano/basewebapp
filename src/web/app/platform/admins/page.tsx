@@ -137,8 +137,9 @@ export default function PlatformAdminsPage() {
                   <TableBody>
                     {admins.map((admin) => {
                       const displayName = [admin.firstName, admin.lastName].filter(Boolean).join(' ') || 'Unknown';
+                      const isSelf = currentUser && (admin.personId === currentUser.id || admin.email === currentUser.email);
                       return (
-                        <TableRow key={admin.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-850/30">
+                        <TableRow key={admin.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-800/30">
                           <TableCell className="font-medium text-zinc-200 py-4">{displayName}</TableCell>
                           <TableCell className="text-zinc-400 py-4">{admin.email}</TableCell>
                           <TableCell className="py-4">
@@ -155,7 +156,7 @@ export default function PlatformAdminsPage() {
                           </TableCell>
                           <TableCell className="text-right py-4">
                             <div className="flex items-center justify-end gap-2 px-2">
-                              <Button variant="ghost" size="sm" asChild className="hover:bg-zinc-850 hover:text-zinc-200 text-zinc-400 transition-colors">
+                              <Button variant="ghost" size="sm" asChild className="hover:bg-zinc-800 hover:text-zinc-200 text-zinc-400 transition-colors">
                                 <Link href={`/platform/admins/${admin.id}`}>
                                   <Eye className="h-4 w-4" />
                                 </Link>
@@ -163,7 +164,13 @@ export default function PlatformAdminsPage() {
                               {admin.status === 'active' && (
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="sm" className="text-red-400 hover:text-red-300 hover:bg-red-950/20 transition-colors">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      disabled={!!isSelf}
+                                      title={isSelf ? "You cannot revoke your own admin status" : undefined}
+                                      className="text-red-400 hover:text-red-300 hover:bg-red-950/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                    >
                                       <ShieldOff className="h-4 w-4" />
                                     </Button>
                                   </AlertDialogTrigger>
@@ -180,6 +187,7 @@ export default function PlatformAdminsPage() {
                                       <AlertDialogCancel className="bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200">Cancel</AlertDialogCancel>
                                       <AlertDialogAction
                                         onClick={() => handleRevoke(admin.id, displayName)}
+                                        disabled={!!isSelf}
                                         className="bg-red-600 text-white hover:bg-red-500"
                                       >
                                         Revoke Access
