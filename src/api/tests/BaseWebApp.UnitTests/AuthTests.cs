@@ -633,4 +633,173 @@ public class AuthTests
         var result2 = await controller.Refresh(requestInvalid);
         Assert.IsType<Microsoft.AspNetCore.Mvc.UnauthorizedObjectResult>(result2);
     }
+
+    [Theory]
+    [InlineData(true, PlatformAdminStatus.Active)]
+    [InlineData(false, PlatformAdminStatus.Revoked)]
+    [InlineData(false, null)]
+    public async Task Login_ShouldSetPlatformAdminClaimCorrectly(bool expectedClaimValue, PlatformAdminStatus? status)
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var tenant = new Tenant
+        {
+            Id = tenantId,
+            Name = "Test Tenant",
+            Identification = "test-tenant",
+            Status = TenantStatus.Active
+        };
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active
+        };
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Member,
+            Status = TenantMembershipStatus.Active
+        };
+
+        db.Tenants.Add(tenant);
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membership);
+
+        if (status.HasValue)
+        {
+            var platformAdmin = new PlatformAdmin
+            {
+                Id = Guid.NewGuid(),
+                PersonId = personId,
+                Status = status.Value,
+                CreatedBy = "test"
+            };
+            db.PlatformAdmins.Add(platformAdmin);
+        }
+
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        tenantContext.TenantId = tenantId;
+
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+        var request = new BaseWebApp.Api.Controllers.Auth.LoginRequest("jane@example.com", "Password123");
+
+        // Act
+        var result = await controller.Login(request);
+
+        // Assert
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var type = okResult.Value!.GetType();
+        var token = type.GetProperty("token")?.GetValue(okResult.Value) as string;
+        Assert.NotNull(token);
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var jwtToken = tokenHandler.ReadJwtToken(token);
+        var isPlatformAdminClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == "isPlatformAdmin")?.Value;
+
+        Assert.Equal(expectedClaimValue.ToString().ToLower(), isPlatformAdminClaim);
+    }
+
+    [Theory]
+    [InlineData(true, PlatformAdminStatus.Active)]
+    [InlineData(false, PlatformAdminStatus.Revoked)]
+    [InlineData(false, null)]
+    public async Task Refresh_ShouldSetPlatformAdminClaimCorrectly(bool expectedClaimValue, PlatformAdminStatus? status)
+    {
+        // Arrange
+        var (db, tenantContext) = CreateDbContextWithTenantContext();
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "Jane",
+            LastName = "Doe",
+            Email = "jane@example.com"
+        };
+
+        var rawRefreshToken = "old-raw-refresh-token-value";
+        using var sha256 = System.Security.Cryptography.SHA256.Create();
+        var hashedRefreshToken = Convert.ToHexString(sha256.ComputeHash(System.Text.Encoding.UTF8.GetBytes(rawRefreshToken))).ToLowerInvariant();
+
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "jane",
+            Email = "jane@example.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("Password123"),
+            Status = UserAccountStatus.Active,
+            RefreshTokenHash = hashedRefreshToken,
+            RefreshTokenExpiresAt = DateTime.UtcNow.AddHours(2)
+        };
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Member,
+            Status = TenantMembershipStatus.Active
+        };
+
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membership);
+
+        if (status.HasValue)
+        {
+            var platformAdmin = new PlatformAdmin
+            {
+                Id = Guid.NewGuid(),
+                PersonId = personId,
+                Status = status.Value,
+                CreatedBy = "test"
+            };
+            db.PlatformAdmins.Add(platformAdmin);
+        }
+
+        await db.SaveChangesAsync();
+
+        var jwtService = new JwtService();
+        tenantContext.TenantId = tenantId;
+
+        var controller = new BaseWebApp.Api.Controllers.Auth.AuthController(db, jwtService, tenantContext);
+        var request = new BaseWebApp.Api.Controllers.Auth.RefreshRequest(rawRefreshToken);
+
+        // Act
+        var result = await controller.Refresh(request);
+
+        // Assert
+        var okResult = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(result);
+        var type = okResult.Value!.GetType();
+        var token = type.GetProperty("token")?.GetValue(okResult.Value) as string;
+        Assert.NotNull(token);
+
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var jwtToken = tokenHandler.ReadJwtToken(token);
+        var isPlatformAdminClaim = jwtToken.Claims.FirstOrDefault(c => c.Type == "isPlatformAdmin")?.Value;
+
+        Assert.Equal(expectedClaimValue.ToString().ToLower(), isPlatformAdminClaim);
+    }
 }

@@ -34,7 +34,9 @@ public class AuthController : ControllerBase
         var user = await _db.UserAccounts
             .IgnoreQueryFilters()
             .Include(u => u.Person)
-            .ThenInclude(p => p.Memberships)
+                .ThenInclude(p => p.Memberships)
+            .Include(u => u.Person)
+                .ThenInclude(p => p.PlatformAdmin)
             .FirstOrDefaultAsync(u => u.Email == request.Email);
             
         if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
@@ -56,7 +58,8 @@ public class AuthController : ControllerBase
         if (membership is null)
             return StatusCode(403, new { message = "User is not associated with any active tenant" });
             
-        var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), false);
+        var isPlatformAdmin = user.Person?.PlatformAdmin?.Status == PlatformAdminStatus.Active;
+        var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), isPlatformAdmin);
         var refreshToken = _jwtService.GenerateRefreshToken();
         
         user.RefreshTokenHash = ComputeSha256Hash(refreshToken);
@@ -80,7 +83,9 @@ public class AuthController : ControllerBase
         var user = await _db.UserAccounts
             .IgnoreQueryFilters()
             .Include(u => u.Person)
-            .ThenInclude(p => p.Memberships)
+                .ThenInclude(p => p.Memberships)
+            .Include(u => u.Person)
+                .ThenInclude(p => p.PlatformAdmin)
             .FirstOrDefaultAsync(u => u.RefreshTokenHash == hashedRefreshToken);
 
         if (user is null || user.RefreshTokenExpiresAt is null || user.RefreshTokenExpiresAt < DateTime.UtcNow)
@@ -102,7 +107,8 @@ public class AuthController : ControllerBase
         if (membership is null)
             return StatusCode(403, new { message = "User is not associated with any active tenant" });
 
-        var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), false);
+        var isPlatformAdmin = user.Person?.PlatformAdmin?.Status == PlatformAdminStatus.Active;
+        var token = _jwtService.GenerateAccessToken(user.Id, user.Email, membership.TenantId, membership.Role.ToString().ToLower(), isPlatformAdmin);
         var refreshToken = _jwtService.GenerateRefreshToken();
 
         user.RefreshTokenHash = ComputeSha256Hash(refreshToken);
