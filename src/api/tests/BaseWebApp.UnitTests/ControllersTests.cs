@@ -32,9 +32,13 @@ public class ControllersTests
         return new BaseWebAppDbContext(options, tenantContext);
     }
 
-    private void SetupControllerContext(ControllerBase controller, string email)
+    private void SetupControllerContext(ControllerBase controller, string email, string? sub = null)
     {
         var claims = new List<Claim> { new Claim("email", email) };
+        if (sub != null)
+        {
+            claims.Add(new Claim("sub", sub));
+        }
         var identity = new ClaimsIdentity(claims, "TestAuthType");
         var claimsPrincipal = new ClaimsPrincipal(identity);
         controller.ControllerContext = new ControllerContext
@@ -117,6 +121,34 @@ public class ControllersTests
         Assert.Equal(PlatformAdminStatus.Revoked, updated.Status);
         Assert.Equal("revoker@basewebapp.com", updated.RevokedBy);
         Assert.NotNull(updated.RevokedAt);
+    }
+
+    [Fact]
+    public async Task PlatformAdmins_Revoke_SelfRevoke_ReturnsBadRequest()
+    {
+        // Arrange
+        var db = CreateDbContext();
+        var person = new Person { Id = Guid.NewGuid(), FirstName = "Admin", LastName = "User", Email = "admin@basewebapp.com" };
+        var user = new UserAccount { Id = Guid.NewGuid(), PersonId = person.Id, Username = "admin", Email = "admin@basewebapp.com", Status = UserAccountStatus.Active, PasswordHash = "hash" };
+        var admin = new PlatformAdmin { Id = Guid.NewGuid(), PersonId = person.Id, Status = PlatformAdminStatus.Active, CreatedBy = "Sys" };
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.PlatformAdmins.Add(admin);
+        await db.SaveChangesAsync();
+
+        var controller = new PlatformAdminsController(db);
+        SetupControllerContext(controller, "admin@basewebapp.com", user.Id.ToString());
+
+        // Act
+        var result = await controller.Revoke(admin.Id);
+
+        // Assert
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        
+        // Assert status in database didn't change
+        var updated = await db.PlatformAdmins.FindAsync(admin.Id);
+        Assert.NotNull(updated);
+        Assert.Equal(PlatformAdminStatus.Active, updated.Status);
     }
 
     [Fact]

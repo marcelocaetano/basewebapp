@@ -112,6 +112,18 @@ public class PlatformAdminsController : ControllerBase
             return BadRequest(new { message = "Platform admin access is already revoked" });
         }
 
+        var currentUserIdStr = User.FindFirst("sub")?.Value;
+        if (Guid.TryParse(currentUserIdStr, out var currentUserId))
+        {
+            var currentUserAccount = await _db.UserAccounts
+                .IgnoreQueryFilters()
+                .FirstOrDefaultAsync(u => u.Id == currentUserId);
+            if (currentUserAccount != null && platformAdmin.PersonId == currentUserAccount.PersonId)
+            {
+                return BadRequest(new { message = "Cannot revoke your own platform admin status" });
+            }
+        }
+
         var currentAdminEmail = User.FindFirst("email")?.Value ?? "System";
 
         platformAdmin.Status = PlatformAdminStatus.Revoked;
