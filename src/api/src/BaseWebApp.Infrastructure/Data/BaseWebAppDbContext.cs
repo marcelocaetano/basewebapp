@@ -20,6 +20,7 @@ public class BaseWebAppDbContext : DbContext
     public DbSet<TenantMembership> TenantMemberships => Set<TenantMembership>();
     public DbSet<TenantSettings> TenantSettings => Set<TenantSettings>();
     public DbSet<Project> Projects => Set<Project>();
+    public DbSet<PlatformAdmin> PlatformAdmins => Set<PlatformAdmin>();
     
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +31,19 @@ public class BaseWebAppDbContext : DbContext
             .HasOne(u => u.Person)
             .WithOne(p => p.UserAccount)
             .HasForeignKey<UserAccount>(u => u.PersonId);
+            
+        modelBuilder.Entity<PlatformAdmin>(builder =>
+        {
+            builder.ToTable("PlatformAdmins");
+            builder.HasKey(pa => pa.Id);
+            builder.Property(pa => pa.CreatedBy).HasMaxLength(100).IsRequired();
+            builder.Property(pa => pa.RevokedBy).HasMaxLength(100);
+
+            builder.HasOne(pa => pa.Person)
+                .WithOne(p => p.PlatformAdmin)
+                .HasForeignKey<PlatformAdmin>(pa => pa.PersonId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
             
         modelBuilder.Entity<TenantMembership>()
             .HasOne(m => m.Person)

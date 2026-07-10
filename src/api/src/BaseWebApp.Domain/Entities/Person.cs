@@ -13,5 +13,6 @@ public class Person : IAuditableEntity
     public DateTime UpdatedAt { get; set; }
     
     public UserAccount? UserAccount { get; set; }
+    public PlatformAdmin? PlatformAdmin { get; set; }
     public ICollection<TenantMembership> Memberships { get; set; } = new List<TenantMembership>();
 }
