@@ -58,6 +58,14 @@ Following the Task 7 re-review, we implemented the following fixes:
 2. **Dialog Modal for Tenant Association**:
    - Converted the inline collapsible form for tenant membership addition in `src/web/app/platform/admins/[id]/page.tsx` into a Radix-based Dialog modal component.
    - Clicking "Add to Tenant" now pops up a sleek modal window containing the tenant selection and role inputs, compliant with premium UI standards.
+3. **Next.js Hydration Mismatches on Dates**:
+   - Addressed date formatting hydration issues in `src/web/app/platform/admins/[id]/page.tsx` and `src/web/app/platform/admins/page.tsx`.
+   - Wrapped date formatting in a client-side `mounted` state check so it only renders on client mount, avoiding mismatches with the built UTC time.
+4. **Case-Sensitive Email Comparisons**:
+   - Updated `isSelf` comparisons in `src/web/app/platform/admins/[id]/page.tsx` and `src/web/app/platform/admins/page.tsx` to use lowercase conversion (`email?.toLowerCase()`) and safe null/undefined navigation.
+5. **Flashing of Empty/Error States Before Loading Resolves**:
+   - Handled initial fetch state sequence in `src/web/app/platform/admins/[id]/page.tsx`, `src/web/app/platform/admins/page.tsx`, and `src/web/app/platform/admins/new/page.tsx`.
+   - Checked `isAdminsLoading` and/or tracked an `initialFetchStarted` flag to ensure loading indicators are shown until the first store fetch resolves, avoiding flashing of empty/error text ("Platform administrator not found", "No platform admins found", "No eligible users available").
 
 ## Files Staged and Committed
 

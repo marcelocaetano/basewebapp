@@ -21,6 +21,13 @@ export default function NewPlatformAdminPage() {
   const initializeAuth = useAuthStore((state) => state.initialize);
   const isPlatformAdmin = useAuthStore((state) => state.isPlatformAdmin);
   const [authChecked, setAuthChecked] = useState(false);
+  const [initialFetchStarted, setInitialFetchStarted] = useState(false);
+
+  useEffect(() => {
+    if (authChecked && isPlatformAdmin) {
+      setInitialFetchStarted(true);
+    }
+  }, [authChecked, isPlatformAdmin]);
 
   const grant = usePlatformAdminsStore((state) => state.grant);
   const isAdminSubmitting = usePlatformAdminsStore((state) => state.isLoading);
@@ -163,7 +170,7 @@ export default function NewPlatformAdminPage() {
                   </div>
 
                   <div className="border border-zinc-800/80 rounded-xl divide-y divide-zinc-800 max-h-64 overflow-y-auto bg-zinc-950/40">
-                    {isUsersLoading && users.length === 0 ? (
+                    {(isUsersLoading || !initialFetchStarted) && users.length === 0 ? (
                       <p className="py-6 text-center text-sm text-zinc-500 animate-pulse">
                         Loading users list...
                       </p>

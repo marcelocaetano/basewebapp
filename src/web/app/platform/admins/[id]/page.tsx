@@ -58,6 +58,18 @@ export default function PlatformAdminDetailPage() {
   const isPlatformAdmin = useAuthStore((state) => state.isPlatformAdmin);
   const currentUser = useAuthStore((state) => state.currentUser);
   const [authChecked, setAuthChecked] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [initialFetchStarted, setInitialFetchStarted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (authChecked && isPlatformAdmin) {
+      setInitialFetchStarted(true);
+    }
+  }, [authChecked, isPlatformAdmin]);
 
   const admins = usePlatformAdminsStore((state) => state.admins);
   const fetchAdmins = usePlatformAdminsStore((state) => state.fetchAdmins);
@@ -105,7 +117,7 @@ export default function PlatformAdminDetailPage() {
 
   const isSelf = useMemo(() => {
     if (!admin || !currentUser) return false;
-    return admin.email === currentUser.email;
+    return admin.email?.toLowerCase() === currentUser.email?.toLowerCase();
   }, [admin, currentUser]);
 
   const linkedTenantIds = useMemo(
@@ -160,23 +172,14 @@ export default function PlatformAdminDetailPage() {
     }
   };
 
-  if (!authChecked || !isPlatformAdmin) {
+  if (!authChecked || !isPlatformAdmin || ((isAdminsLoading || !initialFetchStarted) && !admin)) {
     return (
       <div className="flex h-screen items-center justify-center bg-zinc-950 text-zinc-400">
         <div className="flex flex-col items-center space-y-2">
           <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
-          <p className="text-sm">Verifying authorization...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isAdminsLoading && !admin) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-zinc-950 text-zinc-400">
-        <div className="flex flex-col items-center space-y-2">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-violet-500 border-t-transparent" />
-          <p className="text-sm">Loading details...</p>
+          <p className="text-sm">
+            {!authChecked || !isPlatformAdmin ? 'Verifying authorization...' : 'Loading details...'}
+          </p>
         </div>
       </div>
     );
@@ -397,7 +400,7 @@ export default function PlatformAdminDetailPage() {
                                 </Badge>
                               </TableCell>
                               <TableCell className="px-6 py-4 text-zinc-400 text-sm">
-                                {membership.joinedAt ? format(new Date(membership.joinedAt), 'PP') : '—'}
+                                {membership.joinedAt && mounted ? format(new Date(membership.joinedAt), 'PP') : '—'}
                               </TableCell>
                               <TableCell className="text-right px-6 py-4">
                                 <AlertDialog>
@@ -481,7 +484,7 @@ export default function PlatformAdminDetailPage() {
                 <div>
                   <p className="text-zinc-500 text-xs">Granted Date</p>
                   <p className="font-medium text-zinc-300 mt-1">
-                    {admin.createdAt ? format(new Date(admin.createdAt), 'PPP') : '—'}
+                    {admin.createdAt && mounted ? format(new Date(admin.createdAt), 'PPP') : '—'}
                   </p>
                 </div>
                 {admin.revokedAt && (
@@ -494,7 +497,7 @@ export default function PlatformAdminDetailPage() {
                     <div>
                       <p className="text-zinc-500 text-xs">Revoked Date</p>
                       <p className="font-medium text-zinc-300 mt-1">
-                        {format(new Date(admin.revokedAt), 'PPP')}
+                        {mounted ? format(new Date(admin.revokedAt), 'PPP') : '—'}
                       </p>
                     </div>
                   </>

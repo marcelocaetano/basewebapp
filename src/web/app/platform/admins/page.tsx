@@ -37,6 +37,18 @@ export default function PlatformAdminsPage() {
   const isPlatformAdmin = useAuthStore((state) => state.isPlatformAdmin);
   const currentUser = useAuthStore((state) => state.currentUser);
   const [authChecked, setAuthChecked] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [initialFetchStarted, setInitialFetchStarted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (authChecked && isPlatformAdmin) {
+      setInitialFetchStarted(true);
+    }
+  }, [authChecked, isPlatformAdmin]);
 
   const admins = usePlatformAdminsStore((state) => state.admins);
   const isLoading = usePlatformAdminsStore((state) => state.isLoading);
@@ -111,7 +123,7 @@ export default function PlatformAdminsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            {isLoading && admins.length === 0 ? (
+            {(isLoading || !initialFetchStarted) && admins.length === 0 ? (
               <div className="py-12 flex justify-center text-zinc-400">
                 <div className="flex flex-col items-center space-y-2">
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-violet-500 border-t-transparent" />
@@ -137,7 +149,7 @@ export default function PlatformAdminsPage() {
                   <TableBody>
                     {admins.map((admin) => {
                       const displayName = [admin.firstName, admin.lastName].filter(Boolean).join(' ') || 'Unknown';
-                      const isSelf = currentUser && admin.email === currentUser.email;
+                      const isSelf = currentUser && admin.email?.toLowerCase() === currentUser.email?.toLowerCase();
                       return (
                         <TableRow key={admin.id} className="border-b border-zinc-800/60 transition-colors hover:bg-zinc-800/30">
                           <TableCell className="font-medium text-zinc-200 py-4">{displayName}</TableCell>
@@ -149,10 +161,10 @@ export default function PlatformAdminsPage() {
                           </TableCell>
                           <TableCell className="text-zinc-300 py-4">{admin.createdBy}</TableCell>
                           <TableCell className="text-zinc-400 py-4">
-                            {admin.createdAt ? format(new Date(admin.createdAt), 'PP') : '—'}
+                            {admin.createdAt && mounted ? format(new Date(admin.createdAt), 'PP') : '—'}
                           </TableCell>
                           <TableCell className="text-zinc-400 py-4">
-                            {admin.revokedAt ? format(new Date(admin.revokedAt), 'PP') : '—'}
+                            {admin.revokedAt && mounted ? format(new Date(admin.revokedAt), 'PP') : '—'}
                           </TableCell>
                           <TableCell className="text-right py-4">
                             <div className="flex items-center justify-end gap-2 px-2">
