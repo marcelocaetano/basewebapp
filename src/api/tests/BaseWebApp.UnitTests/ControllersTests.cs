@@ -193,10 +193,16 @@ public class ControllersTests
     {
         // Arrange
         var db = CreateDbContext();
-        var tenant1 = new Tenant { Id = Guid.NewGuid(), Name = "First", Identification = "first", CreatedAt = DateTime.UtcNow.AddMinutes(-10), Status = TenantStatus.Active, Plan = TenantPlan.Starter };
-        var tenant2 = new Tenant { Id = Guid.NewGuid(), Name = "Second", Identification = "second", CreatedAt = DateTime.UtcNow, Status = TenantStatus.Active, Plan = TenantPlan.Professional };
+        var tenant1 = new Tenant { Id = Guid.NewGuid(), Name = "First", Identification = "first", Status = TenantStatus.Active, Plan = TenantPlan.Starter };
+        var tenant2 = new Tenant { Id = Guid.NewGuid(), Name = "Second", Identification = "second", Status = TenantStatus.Active, Plan = TenantPlan.Professional };
 
         db.Tenants.AddRange(tenant1, tenant2);
+        await db.SaveChangesAsync();
+
+        tenant1.CreatedAt = DateTime.UtcNow.AddMinutes(-10);
+        tenant2.CreatedAt = DateTime.UtcNow;
+        db.Entry(tenant1).State = EntityState.Modified;
+        db.Entry(tenant2).State = EntityState.Modified;
         await db.SaveChangesAsync();
 
         var controller = new TenantsController(db);

@@ -19,10 +19,9 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> GetAll()
     {
         // Get all user accounts who are not active platform admins
-        var adminPersonIds = await _db.PlatformAdmins
+        var adminPersonIds = _db.PlatformAdmins
             .Where(pa => pa.Status == Domain.Enums.PlatformAdminStatus.Active)
-            .Select(pa => pa.PersonId)
-            .ToListAsync();
+            .Select(pa => pa.PersonId);
 
         var users = await _db.UserAccounts
             .IgnoreQueryFilters()
