@@ -56,6 +56,9 @@ public class ProjectsController : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(Guid id, [FromBody] UpdateProjectRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.Name))
+            return BadRequest(new { message = "Project Name is required" });
+
         var project = await _db.Projects.FirstOrDefaultAsync(p => p.Id == id);
         if (project is null) return NotFound();
         
