@@ -8,6 +8,9 @@ using BaseWebApp.Infrastructure.Data;
 using BaseWebApp.Application.Interfaces;
 using BaseWebApp.Infrastructure.Services;
 using BaseWebApp.Api.Middleware;
+using BaseWebApp.Domain.Entities;
+using BaseWebApp.Domain.Enums;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -70,4 +73,67 @@ app.UseMiddleware<TenantMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<BaseWebAppDbContext>();
+    db.Database.EnsureCreated();
+    if (!db.Tenants.Any())
+    {
+        var tenantId = Guid.NewGuid();
+        var personId = Guid.NewGuid();
+        var userId = Guid.NewGuid();
+        
+        var tenant = new Tenant
+        {
+            Id = tenantId,
+            Name = "Demo Company",
+            Identification = "demo.basewebapp.local",
+            Status = TenantStatus.Active,
+            Plan = TenantPlan.Starter,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        
+        var person = new Person
+        {
+            Id = personId,
+            FirstName = "John",
+            LastName = "Doe",
+            Email = "demo@basewebapp.com",
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        
+        var user = new UserAccount
+        {
+            Id = userId,
+            PersonId = personId,
+            Username = "demouser",
+            Email = "demo@basewebapp.com",
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword("DemoPassword123"),
+            Status = UserAccountStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        
+        var membership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = personId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Admin,
+            Status = TenantMembershipStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        
+        db.Tenants.Add(tenant);
+        db.People.Add(person);
+        db.UserAccounts.Add(user);
+        db.TenantMemberships.Add(membership);
+        db.SaveChanges();
+    }
+}
+
 app.Run();
