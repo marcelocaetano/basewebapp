@@ -30,4 +30,21 @@ public class TenantsController : ControllerBase
             
         return Ok(new { id = tenant.Id, name = tenant.Name, identification = tenant.Identification });
     }
+
+    [HttpGet]
+    [Authorize(Policy = "PlatformAdmin")]
+    public async Task<IActionResult> GetAll()
+    {
+        var tenants = await _db.Tenants.AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+        return Ok(tenants.Select(t => new {
+            id = t.Id,
+            name = t.Name,
+            identification = t.Identification,
+            status = t.Status.ToString().ToLower(),
+            plan = t.Plan.ToString().ToLower()
+        }));
+    }
 }
+
