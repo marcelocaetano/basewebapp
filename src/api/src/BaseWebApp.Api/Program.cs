@@ -169,11 +169,45 @@ using (var scope = app.Services.CreateScope())
             UpdatedAt = DateTime.UtcNow
         };
 
+        var adminMembership = new TenantMembership
+        {
+            Id = Guid.NewGuid(),
+            PersonId = adminPersonId,
+            TenantId = tenantId,
+            Role = TenantMembershipRole.Admin,
+            Status = TenantMembershipStatus.Active,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+
         db.People.Add(adminPerson);
         db.UserAccounts.Add(adminUser);
         db.PlatformAdmins.Add(platformAdmin);
+        db.TenantMemberships.Add(adminMembership);
 
         db.SaveChanges();
+    }
+
+    // Ensure the platform admin has at least one tenant membership so they can log in
+    var existingAdminPerson = db.People.IgnoreQueryFilters().Include(p => p.Memberships).FirstOrDefault(p => p.Email == "admin@basewebapp.com");
+    if (existingAdminPerson != null && !existingAdminPerson.Memberships.Any())
+    {
+        var firstTenant = db.Tenants.IgnoreQueryFilters().FirstOrDefault();
+        if (firstTenant != null)
+        {
+            var adminMembership = new TenantMembership
+            {
+                Id = Guid.NewGuid(),
+                PersonId = existingAdminPerson.Id,
+                TenantId = firstTenant.Id,
+                Role = TenantMembershipRole.Admin,
+                Status = TenantMembershipStatus.Active,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
+            };
+            db.TenantMemberships.Add(adminMembership);
+            db.SaveChanges();
+        }
     }
 }
 
